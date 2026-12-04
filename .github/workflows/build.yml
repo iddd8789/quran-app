@@ -2,7 +2,7 @@ name: build
 on:
   push:
     branches: [main]
-    paths: ['bundle.zip']
+    paths: ['parts/p02.txt']
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,6 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          cat parts/p*.txt | base64 -d > bundle.zip
           unzip -q bundle.zip -d src
           curl -L -o src/www/adhan.mp3 'https://archive.org/download/AdhanMisharyRashid/Adhan%20Mishary%20Rashid.mp3'
       - uses: actions/setup-node@v4
@@ -41,6 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          bash -c 'cat parts/p*.txt | base64 -d > bundle.zip'
           Expand-Archive bundle.zip -DestinationPath src
           Invoke-WebRequest -Uri 'https://archive.org/download/AdhanMisharyRashid/Adhan%20Mishary%20Rashid.mp3' -OutFile src/www/adhan.mp3
       - uses: actions/setup-node@v4
