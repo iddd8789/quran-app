@@ -26,10 +26,11 @@ jobs:
           if ! ( set -ex
             mkdir cap && cd cap
             npm init -y
-            npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+            npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7 @capacitor/push-notifications@7
             cp -r ../www ./www
             npx cap init "$(cat ../name.txt)" com.marwan.quran --web-dir www
             npx cap add android
+            cp ../../google-services.json android/app/google-services.json
             command -v convert >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick) || true
             if command -v convert >/dev/null 2>&1; then
               for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
