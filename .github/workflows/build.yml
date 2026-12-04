@@ -1,0 +1,54 @@
+name: build
+on:
+  push:
+    branches: [main]
+    paths: ['bundle.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q bundle.zip -d src
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Build APK
+        working-directory: src
+        run: |
+          mkdir cap && cd cap
+          npm init -y >/dev/null
+          npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
+          cp -r ../www ./www
+          npx cap init "$(cat ../name.txt)" com.marwan.quran --web-dir www
+          npx cap add android
+          npx cap sync android
+          mkdir -p android/app/src/main/res/raw && cp ../www/adhan.mp3 android/app/src/main/res/raw/adhan.mp3
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><uses-permission android:name="android.permission.VIBRATE"/><uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/><uses-permission android:name="android.permission.USE_EXACT_ALARM"/><uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/><application#' $M
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../../Quran-Android.apk
+      - name: Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "android-${{ github.run_number }}" src/Quran-Android.apk --title "Android build ${{ github.run_number }}" --notes "Quran app for Android"
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: Expand-Archive bundle.zip -DestinationPath src
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build exe
+        working-directory: src
+        run: |
+          Copy-Item -Recurse www electron/www
+          Copy-Item www/icon.png electron/icon.png -Force
+          cd electron
+          npm install --save-dev electron@33 electron-builder@25
+          npx electron-builder --win portable
+      - name: Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "windows-${{ github.run_number }}" src/electron/dist/Quran-Windows.exe --title "Windows build ${{ github.run_number }}" --notes "Quran app for Windows"
