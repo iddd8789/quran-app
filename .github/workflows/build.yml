@@ -29,6 +29,15 @@ jobs:
             cp -r ../www ./www
             npx cap init "$(cat ../name.txt)" com.marwan.quran --web-dir www
             npx cap add android
+            if command -v convert >/dev/null 2>&1; then
+              for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+                d=${spec%%:*}; px=${spec##*:}
+                mkdir -p android/app/src/main/res/mipmap-$d
+                convert www/icon.png -resize ${px}x${px} android/app/src/main/res/mipmap-$d/ic_launcher.png
+                cp android/app/src/main/res/mipmap-$d/ic_launcher.png android/app/src/main/res/mipmap-$d/ic_launcher_round.png
+              done
+              rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+            fi
             mkdir -p android/app/src/main/res/raw
             cp ../www/adhan.mp3 android/app/src/main/res/raw/adhan.mp3
             M=android/app/src/main/AndroidManifest.xml
